@@ -6,7 +6,7 @@ Note: I realize now its more of an inventory tracker, so i want to turn it into 
 
 ## Bug fixes ##
 
-- Fix scrolling when the theme selection menu is open.
+- Fix scrolling when the theme selection menu is open. -- Finished
 
 ## Shopping cart ##
 

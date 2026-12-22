@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import axios from 'axios';
 import toast from 'react-hot-toast';
+axios.defaults.withCredentials = true;
 
 const BASE_URL = import.meta.env.MODE === "development" ? 'http://localhost:3000' : "";
 
@@ -131,7 +132,7 @@ export const useProductStore = create((set, get) => ({
         try {
             const { formData } = get();
             const response = await axios.put(`${BASE_URL}/api/products/${id}`, formData)
-            set({currentProduct: response.data.data})
+            set({ currentProduct: response.data.data })
             toast.success('Product updated successfully')
         } catch (error) {
             console.error("The product didn't agree with the changes you made and decided not to accept them.", error)

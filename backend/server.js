@@ -4,21 +4,27 @@ import morgan from 'morgan';
 import cors from 'cors';
 import dotenv from 'dotenv'
 import productRoutes from './routes/productRoutes.js';
+import authRoutes from './routes/authRoutes.js';
 import { sql } from './config/db.js';
 import { aj } from './lib/arcjet.js';
-import e from 'express';
+import cookieParser from 'cookie-parser';
 import path from "path"
-
-dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 const __dirname = path.resolve();
 
+app.use(cors({
+    origin: [
+        'http://localhost:5173',
+    ],
+    credentials: true
+}));
+
 app.use(express.json());
-app.use(cors());
 app.use(helmet({ contentSecurityPolicy: false, }));
 app.use(morgan('dev'));
+app.use(cookieParser());
 
 app.use(async (req, res, next) => {
     try {
@@ -50,6 +56,7 @@ app.use(async (req, res, next) => {
 })
 
 app.use('/api/products', productRoutes);
+app.use('/api/auth', authRoutes);
 
 if (process.env.NODE_ENV === "production") {
     app.use(express.static(path.join(__dirname, "/frontend/dist")))
@@ -70,6 +77,16 @@ async function initDB() {
             )
         `;
 
+        await sql`
+            CREATE TABLE IF NOT EXISTS users (
+                id SERIAL PRIMARY KEY,
+                username VARCHAR(50) UNIQUE NOT NULL,
+                email VARCHAR(255) UNIQUE NOT NULL,
+                password_hash TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        `;
+
         console.log("Database initialized successfully");
     } catch (err) {
         console.error("error initDB:", err.message);
@@ -80,4 +97,7 @@ initDB().then(() => {
     app.listen(PORT, () => {
         console.log(`Server is running on port ${PORT}`);
     });
-})
+}).catch((err) => {
+    console.error("Failed to initialize database:", err);
+    process.exit(1);
+});
