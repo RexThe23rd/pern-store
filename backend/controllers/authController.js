@@ -112,3 +112,33 @@ export const logoutUser = (req, res) => {
         message: 'Logged out successfully.'
     });
 };
+
+export const getMe = async (req, res) => {
+    try {
+        const users = await sql`
+            SELECT id, username, email, created_at
+            FROM users
+            WHERE id = ${req.userId}
+        `;
+
+        if (users.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: 'User not found.'
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            data: users[0]
+        });
+
+    } catch (error) {
+        console.error('Error in getMe:', error.message);
+
+        res.status(500).json({
+            success: false,
+            message: 'Internal server error.'
+        });
+    }
+};

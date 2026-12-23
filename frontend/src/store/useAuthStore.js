@@ -120,6 +120,28 @@ export const useAuthStore = create((set, get) => ({
         } finally {
             set({ loading: false });
         }
-    }
+    },
+
+    checkAuth: async () => {
+        set({ loading: true });
+
+        try {
+            const response = await axios.get(
+                `${BASE_URL}/api/auth/me`
+            );
+
+            set({ user: response.data.data });
+
+        } catch (err) {
+            set({ user: null });
+
+            if (err.response?.status !== 401) {
+                console.error('Authentication check failed:', err);
+            }
+
+        } finally {
+            set({ loading: false });
+        }
+    },
 
 }));
