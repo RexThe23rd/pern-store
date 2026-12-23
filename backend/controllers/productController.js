@@ -3,8 +3,13 @@ import { sql } from '../config/db.js';
 export const getProducts = async (req, res) => {
     try {
         const products = await sql`
-            SELECT * FROM products
-            ORDER BY created_at DESC
+            SELECT
+                products.*,
+                users.username AS seller_username
+            FROM products
+            LEFT JOIN users
+                ON products.seller_id = users.id
+            ORDER BY products.created_at DESC;
         `
         res.status(200).json({ success: true, products });
     } catch (error) {
@@ -17,21 +22,32 @@ export const createProduct = async (req, res) => {
     const { name, price, image } = req.body;
 
     if (!name || !price || !image) {
-        return res.status(400).json({ success: false, message: 'all fields are required' });
+        return res.status(400).json({
+            success: false,
+            message: 'all fields are required'
+        });
     }
 
     try {
         const newProduct = await sql`
-            INSERT INTO products (name, price, image)
-            VALUES (${name}, ${price}, ${image})
+            INSERT INTO products (name, price, image, seller_id)
+            VALUES (${name}, ${price}, ${image}, ${req.userId})
             RETURNING *
-        `
-        res.status(201).json({ success: true, data: newProduct[0] });
+        `;
+
+        res.status(201).json({
+            success: true,
+            data: newProduct[0]
+        });
+
     } catch (error) {
         console.log("error in createProduct function", error.message);
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({
+            success: false,
+            message: error.message
+        });
     }
-}
+};
 
 export const getProduct = async (req, res) => {
   const { id } = req.params;
@@ -56,7 +72,7 @@ export const updateProduct = async (req, res) => {
         const updateProduct = await sql`
             UPDATE products
             SET name=${name}, price=${price}, image=${image}
-            WHERE id=${id}
+            WHERE id=${id} AND seller_id=${req.userId}
             RETURNING *
         `
 
@@ -76,7 +92,7 @@ export const deleteProduct = async (req, res) => {
     try {
         const deleteProduct = await sql`
             DELETE FROM products
-            WHERE id=${id}
+            WHERE id=${id} AND seller_id=${req.userId}
             RETURNING *        
         `
         
